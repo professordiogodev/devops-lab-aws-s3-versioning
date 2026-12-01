@@ -10,7 +10,7 @@
 
 1. **Fork** this repository to your own GitHub account (button at the top right).
 2. Clone **your fork** in your Ubuntu environment (WSL on Windows, your OrbStack machine on Mac).
-3. Read the lab below (the same text is in [`LAB.md`](LAB.md)) and follow the mission.
+3. Read the lab below (the same text is in [`LAB.md`](LAB.md)) and follow the mission. A word in angle brackets in a command, like `<handle>` or `<id>`, is a placeholder: replace it, brackets included, with your own value.
 4. Answer the questions in [`SUBMISSION.md`](SUBMISSION.md). Where a question asks for output, paste it in a code block. No screenshots needed.
 5. Commit and push. Open the **Actions** tab of your fork (click *I understand my workflows, go ahead and enable them* the first time). The **Lab check** shows what is still missing.
 6. When the check is green, **submit the URL of your fork** in the course platform.
@@ -20,19 +20,17 @@
 
 <p align="center"><img src="assets/divider.svg" alt="" width="100%"></p>
 
+**In short:** a script overwrote one file in an S3 bucket and deleted another. You see that without versioning they are gone for good, then you turn versioning on, repeat the accident, and get both files back.
+
+| You start with | You finish with |
+|----------------|-----------------|
+| nothing yet: you create the buckets yourself | a versioned, encrypted, private bucket, both files recovered from their history, lifecycle rules for old versions, and a clean teardown |
+
 ## 🎬 The situation
 
 <p align="center"><img src="assets/gifs/situation.gif?v=8bd4bfab" width="300" alt="An object gaining versions; a delete marker hides the latest one"></p>
 
-> **The Clippy Monthly** - newsletter of the platform team, month-end edition
->
-> *This month's story: how a script ate the books.*
-
-It is the first working day of the month. Somebody ran a script against the wrong bucket: the monthly report was overwritten with garbage and the customer list was deleted. Finance is waiting for the report, and the CEO is asking how this is possible.
-
-*Aside, for the people who are about to say "but S3 is durable": durable is not the same as undoable. S3 will keep your bytes safe for years and will also keep your mistakes safe, in the same way.*
-
-In this issue's try-it-yourself, you reproduce the accident on a bucket with **no versioning** and see what S3 does by default. Then you switch **versioning** on, repeat the accident, and recover both files from their history, safely. Last, you set the rules that keep a versioned bucket from growing without limit.
+On the first working day of the month, somebody ran a script against the wrong bucket: the monthly report was overwritten with garbage and the customer list was deleted. Finance is waiting for the report. S3 keeps your data safe for years, but by default it also keeps your **mistakes**: durable is not the same as undoable.
 
 > [!IMPORTANT]
 > **Your mission**
