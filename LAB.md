@@ -20,6 +20,19 @@ On the first working day of the month, somebody ran a script against the wrong b
 
 ---
 
+## Words you will meet
+
+| Word | In plain words |
+|------|----------------|
+| **bucket / object / key** | a bucket is a container in S3; an object is a file in it; the key is its name, including any "folders" (`reports/2026-10.csv`) |
+| **versioning** | S3 keeps every older copy of an object instead of replacing it. Each copy has a **version id** |
+| **delete marker** | when a versioned object is "deleted", S3 only puts an invisible marker on top. The data is still there |
+| **lifecycle rule** | an automatic rule such as "delete versions older than 90 days" |
+| **encryption (SSE-S3)** | S3 encrypts the stored data for you, with a key it manages |
+| **presigned URL** | a temporary link that lets anyone download one private object for a limited time |
+
+---
+
 ## Part 0 - Set the scene
 
 1. **Fork** this repository, clone it, and create the bucket with its two files:
@@ -71,6 +84,20 @@ aws s3api list-object-versions --bucket $B
 
 Read the output carefully. The report has several versions and one of them is the current one. The customer list **looks** deleted but is not: there is a **delete marker** on top of it.
 
+<details>
+<summary>Show how to read versions and delete markers</summary>
+
+```bash
+aws s3api list-object-versions --bucket $B --prefix reports/2026-10.csv \
+  --query 'Versions[].[VersionId,LastModified,Size,IsLatest]' --output table
+aws s3api list-object-versions --bucket $B --prefix customers.csv \
+  --query 'DeleteMarkers[].[Key,VersionId,IsLatest]' --output text
+```
+
+The first prints every version of the report, newest first (the `Size` helps you tell the garbage from the original). The second prints the delete marker of the customer list, with its own version id.
+
+</details>
+
 > **Think** The console shows the customer list as gone when "Show versions" is off, and as present when it is on. What exactly did `delete-object` write, and what is its version id?
 
 ---
@@ -84,7 +111,7 @@ aws s3api copy-object --bucket $B --key reports/2026-10.csv \
   --copy-source "$B/reports/2026-10.csv?versionId=<GOOD VERSION ID>"
 ```
 
-2. **The customer list.** Delete the **delete marker** (a delete that names the marker's version id). The older version becomes current again.
+2. **The customer list.** Delete the **delete marker** (a delete that names the marker's version id): `aws s3api delete-object --bucket $B --key customers.csv --version-id <the marker's id>`. The older version becomes current again.
 
 3. Check the content of both files with `aws s3 cp s3://$B/<key> -`.
 
@@ -100,6 +127,28 @@ Versioning keeps everything. Without rules the bucket grows forever. Do all of t
 - **Block public access**: all four options on.
 - **A lifecycle rule** for the whole bucket: expire **noncurrent** versions after 90 days, and abort **incomplete multipart uploads** after 7 days.
 - **Tag** the bucket `lab = aws-s3-versioning` and `student = <your handle>`. Run `./.lab/handle.sh` to see your handle; `setup.sh` already used it in the bucket name.
+
+<details>
+<summary>Show the four CLI commands</summary>
+
+```bash
+aws s3api put-bucket-encryption --bucket $B --server-side-encryption-configuration \
+  '{"Rules":[{"ApplyServerSideEncryptionByDefault":{"SSEAlgorithm":"AES256"},"BucketKeyEnabled":true}]}'
+aws s3api put-public-access-block --bucket $B --public-access-block-configuration \
+  BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
+aws s3api put-bucket-tagging --bucket $B --tagging 'TagSet=[{Key=lab,Value=aws-s3-versioning},{Key=student,Value=<handle>}]'
+aws s3api put-bucket-lifecycle-configuration --bucket $B --lifecycle-configuration file://rules.json
+```
+
+with `rules.json` saved as:
+
+```json
+{ "Rules": [ { "ID": "tidy-old-versions", "Status": "Enabled", "Filter": {},
+               "NoncurrentVersionExpiration": { "NoncurrentDays": 90 },
+               "AbortIncompleteMultipartUpload": { "DaysAfterInitiation": 7 } } ] }
+```
+
+</details>
 
 Optional exploration: create a **presigned URL** for the report that works for 60 seconds, open it, wait, open it again.
 
