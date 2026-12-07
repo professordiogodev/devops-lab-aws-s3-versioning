@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Creates the reports bucket with two files (./setup.sh), or puts the two original files back (./setup.sh --reupload).
 set -u
+if [ "$(id -u)" -eq 0 ] && [ -n "${SUDO_USER:-}" ]; then echo "Run this without sudo: ./setup.sh (with sudo, the files it creates belong to root)." >&2; exit 1; fi
 ACCOUNT=$(aws sts get-caller-identity --query Account --output text 2>/dev/null) || { echo "No working AWS credentials (aws sts get-caller-identity fails)." >&2; exit 1; }
 H=$(bash "$(dirname "$0")/.lab/handle.sh") || exit 1
 B="clippy-reports-$H-$ACCOUNT"

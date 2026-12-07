@@ -64,6 +64,8 @@ On the first working day of the month, somebody ran a script against the wrong b
 ./setup.sh
 ```
 
+Run it **without** `sudo`.
+
 2. Look at the bucket in the **console** and with the CLI. What does it have and what does it not have?
 
 ```bash
