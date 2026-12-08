@@ -24,7 +24,7 @@
 
 | You start with | You finish with |
 |----------------|-----------------|
-| nothing yet: you create the buckets yourself | a versioned, encrypted, private bucket, both files recovered from their history, lifecycle rules for old versions, and a clean teardown |
+| a bucket made by `setup.sh`, with two files and no versioning | a versioned, encrypted, private bucket, both files recovered from their history, lifecycle rules for old versions, and a clean teardown |
 
 ## 🎬 The situation
 
